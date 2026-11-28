@@ -188,6 +188,15 @@ with sync_playwright() as p:
     check("E-33 Dark overrides a light system", d == "rgb(0, 0, 0)" and pg.get_attribute('#theme [data-theme=dark]', "aria-checked") == "true", d)
     ctx.close()
 
+    ctx = b.new_context(**phone, reduced_motion="reduce", geolocation=TB, permissions=["geolocation"]); pg = ctx.new_page(); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e))); stub(pg); pg.goto(BASE); pg.fill("#mood", "stressed by the water")
+    pg.click("#locate"); pg.wait_for_selector("#locStatus.ok"); pg.click("#go"); pg.wait_for_selector("#pick h2"); pg.wait_for_timeout(300)
+    anim = pg.evaluate("[...document.querySelectorAll('.alt, .pick, .pin-drop, .heard .mood')].map(e => getComputedStyle(e).animationName).filter(n => n !== 'none')")
+    check("E-34 Reduce Motion: no animations, the ride still shows", not anim and pg.locator(".alt").count() == 3 and not errs, (anim, errs))
+    cat = pg.evaluate("getComputedStyle(document.querySelector('.alt .dot')).backgroundColor")
+    check("E-35 options carry their category colour", cat not in ("rgba(0, 0, 0, 0)", "rgb(255, 255, 255)"), cat)
+    ctx.close()
+
     # 4. Small phone, dark mode
     ctx = b.new_context(viewport={"width": 360, "height": 740}, is_mobile=True, has_touch=True, color_scheme="dark", geolocation=TB, permissions=["geolocation"])
     pg = ctx.new_page(); stub(pg); pg.goto(BASE); pg.fill("#mood", "romantic sunset ride with my wife"); pg.click("#locate"); pg.wait_for_selector("#locStatus.ok")

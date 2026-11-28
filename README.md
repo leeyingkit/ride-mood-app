@@ -27,5 +27,5 @@ To run it locally instead:
 ## Tests
 
     node --test core.test.js                         # 19 unit tests, offline
-    python3 e2e_test.py --leaflet <leaflet-1.9.4>    # 34 browser checks on a phone viewport, every service stubbed
+    python3 e2e_test.py --leaflet <leaflet-1.9.4>    # 36 browser checks on a phone viewport, every service stubbed
     node live_check.mjs                              # 5 real places in Singapore against the live services

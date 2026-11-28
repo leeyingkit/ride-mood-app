@@ -132,6 +132,37 @@ body.show-results .wrap{padding:0 0 calc(env(safe-area-inset-bottom) + 24px);max
 .err .stack{display:grid;gap:10px}
 footer{font-size:11px;color:var(--sec);text-align:center;margin:22px 16px 0}
 footer a{color:inherit}
+/* accent colours that mean something (Apple Maps style categories, mood colours) */
+:root{--c-nature:#34C759;--c-water:#32ADE6;--c-food:#FF9500;--c-sight:#FF2D55;--c-view:#AF52DE}
+:root[data-theme=dark]{--c-nature:#30D158;--c-water:#64D2FF;--c-food:#FF9F0A;--c-sight:#FF375F;--c-view:#BF5AF2}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--c-nature:#30D158;--c-water:#64D2FF;--c-food:#FF9F0A;--c-sight:#FF375F;--c-view:#BF5AF2}}
+.kind{display:inline-flex;align-items:center;gap:6px;color:var(--cat,var(--sec))!important}
+.kind .gl{width:22px;height:22px;border-radius:50%;background:var(--cat);display:inline-flex;align-items:center;justify-content:center}
+.kind .gl svg,.alt .dot svg{width:13px;height:13px}
+.alt .dot{background:var(--cat)!important;color:#fff!important}
+.stats .clk svg{color:var(--c-food)} .stats .bk svg{color:var(--c-nature)}
+.heard .mood{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;color:#fff;font-weight:600;font-size:13px;background:var(--mc,var(--blue))}
+.heard .tag.mood::before{content:none}
+/* delight: short, purposeful, off with Reduce Motion */
+@keyframes pop{0%{transform:scale(.86)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes drop{0%{transform:translateY(-46px);opacity:0}60%{transform:translateY(4px);opacity:1}80%{transform:translateY(-3px)}100%{transform:none}}
+@keyframes spinw{to{transform:rotate(360deg)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes checkin{0%{transform:scale(0)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+.chip{transition:transform .15s,background .2s,color .2s}
+.chip:active{transform:scale(.93)}
+.chip[aria-pressed=true]{animation:pop .32s cubic-bezier(.3,1.4,.5,1)}
+.heard .mood{animation:pop .32s cubic-bezier(.3,1.4,.5,1)}
+body.show-results .pick{animation:rise .42s cubic-bezier(.2,.9,.3,1) both}
+.alt{animation:rise .38s cubic-bezier(.2,.9,.3,1) both}
+.alt:nth-child(2){animation-delay:.06s}.alt:nth-child(3){animation-delay:.12s}.alt:nth-child(4){animation-delay:.18s}
+.why li::after{animation:checkin .35s cubic-bezier(.3,1.4,.5,1) both}
+.why li:nth-child(2)::after{animation-delay:.08s}.why li:nth-child(3)::after{animation-delay:.16s}.why li:nth-child(4)::after{animation-delay:.24s}
+.pin-drop{animation:drop .55s cubic-bezier(.3,1.3,.5,1) both;transform-origin:50% 100%}
+.bikehud{width:64px;height:40px;animation:bob .5s ease-in-out infinite}
+.bikehud .w{transform-box:fill-box;transform-origin:center;animation:spinw .6s linear infinite}
+@media (prefers-reduced-motion:reduce){.chip,.chip[aria-pressed=true],.heard .mood,body.show-results .pick,.alt,.why li::after,.pin-drop,.bikehud,.bikehud .w{animation:none!important;transition:none!important}}
 /* loading HUD */
 .loading{display:none;position:fixed;inset:0;z-index:999;align-items:center;justify-content:center;pointer-events:none}
 body.busy .loading{display:flex}
@@ -186,7 +217,7 @@ body.busy .loading{display:flex}
     <div class="group"><div class="seg seg3" role="radiogroup" aria-label="Appearance" id="theme">
       <button role="radio" data-theme="auto" aria-checked="true">Automatic</button><button role="radio" data-theme="light" aria-checked="false">Light</button><button role="radio" data-theme="dark" aria-checked="false">Dark</button></div></div>
     <div class="ftr">Automatic follows your device's setting.</div>
-    <footer>Places and routes © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · routing by FOSSGIS OSRM.<br>Your location goes only to these services to find places and a route. Nothing is stored.<br>Ride Mood 1.2 · 29 Nov 2026</footer>
+    <footer>Places and routes © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · routing by FOSSGIS OSRM.<br>Your location goes only to these services to find places and a route. Nothing is stored.<br>Ride Mood 1.3 · 29 Nov 2026</footer>
   </section>
 
   <section id="results">
@@ -203,7 +234,7 @@ body.busy .loading{display:flex}
   </section>
 </div>
 <div class="bar" id="bar"><div class="in"><button class="btn primary" id="go" disabled>Find a Ride</button></div></div>
-<div class="loading" role="status" aria-live="polite"><div class="hud"><div class="spin" aria-hidden="true"><i style="transform:rotate(0deg)"></i><i style="transform:rotate(45deg);animation-delay:-.875s"></i><i style="transform:rotate(90deg);animation-delay:-.75s"></i><i style="transform:rotate(135deg);animation-delay:-.625s"></i><i style="transform:rotate(180deg);animation-delay:-.5s"></i><i style="transform:rotate(225deg);animation-delay:-.375s"></i><i style="transform:rotate(270deg);animation-delay:-.25s"></i><i style="transform:rotate(315deg);animation-delay:-.125s"></i></div><div id="busyMsg">Finding places that fit…</div></div></div>
+<div class="loading" role="status" aria-live="polite"><div class="hud"><svg class="bikehud" viewBox="0 0 64 40" aria-hidden="true"><g class="w"><circle cx="14" cy="27" r="10" fill="none" stroke="var(--blue)" stroke-width="3"/><path d="M14 17v20M4 27h20M7 20l14 14M21 20L7 34" stroke="var(--blue)" stroke-width="1.2" opacity=".5"/></g><g class="w"><circle cx="50" cy="27" r="10" fill="none" stroke="var(--blue)" stroke-width="3"/><path d="M50 17v20M40 27h20M43 20l14 14M57 20L43 34" stroke="var(--blue)" stroke-width="1.2" opacity=".5"/></g><path d="M14 27l9-14h16l11 14M23 13l-3-6h-5M39 13l2-6h5M32 27l-5-14" fill="none" stroke="var(--label)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="27" r="2.6" fill="var(--c-food)"/></svg><div id="busyMsg">Finding places that fit…</div></div></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="core.js"></script>
@@ -219,6 +250,15 @@ const ROUTERS = [
               read: j => j.features && j.features[0] && {km: +j.features[0].properties["track-length"] / 1000, line: j.features[0].geometry.coordinates.map(c => [c[0], c[1]])}}),
 ];
 const NOMINATIM = "https://nominatim.openstreetmap.org";
+const MOOD_COL = {stressed:"#30B0C7", tired:"#5856D6", sad:"#AF52DE", happy:"#FF9500", restless:"#FF3B30", adventurous:"#34C759", romantic:"#FF2D55", hungry:"#FF9500", angry:"#FF3B30"};
+const G_LEAF = '<svg viewBox="0 0 16 16"><path d="M3 13c0-6 4-10 10-10 0 6-4 10-10 10zM3 13l6-6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const G_WAVE = '<svg viewBox="0 0 16 16"><path d="M1.5 6c2-2 4-2 6.5 0s4.5 2 6.5 0M1.5 11c2-2 4-2 6.5 0s4.5 2 6.5 0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const G_CUP = '<svg viewBox="0 0 16 16"><path d="M3 5h8v4a4 4 0 0 1-8 0zM11 6h1.5a1.8 1.8 0 0 1 0 3.6H11M5 1.5v1.5M8 1.5v1.5" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg>';
+const G_VIEW = '<svg viewBox="0 0 16 16"><path d="M1 12l4.5-7 3 4.5 2-3L15 12z" fill="#fff"/></svg>';
+const G_SIGHT = '<svg viewBox="0 0 16 16"><path d="M2 6l6-3.5L14 6M3.5 6.5v5M6.5 6.5v5M9.5 6.5v5M12.5 6.5v5M2 13.5h12" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>';
+const CAT_STYLE = {park:["--c-nature",G_LEAF], nature:["--c-nature",G_LEAF], garden:["--c-nature",G_LEAF], beach:["--c-water",G_WAVE], waterfront:["--c-water",G_WAVE],
+  reservoir:["--c-water",G_WAVE], viewpoint:["--c-view",G_VIEW], cafe:["--c-food",G_CUP], foodcourt:["--c-food",G_CUP], culture:["--c-sight",G_SIGHT]};
+const catVar = c => "var(" + (CAT_STYLE[c] || ["--blue"])[0] + ")", catGlyph = c => (CAT_STYLE[c] || [0, G_VIEW])[1];
 const MOODS = [["stressed","Stressed"],["tired","Tired"],["sad","A bit down"],["happy","Happy"],["restless","Restless"],["adventurous","Adventurous"],["romantic","Romantic"],["hungry","Hungry"],["angry","Frustrated"]];
 const SEE = [["water","Water"],["green","Greenery"],["views","A view"],["food","Food & coffee"],["quiet","Quiet"],["city","City buzz"],["culture","Culture"]];
 const MINS = [15, 20, 30, 45, 60, 90, 120];
@@ -271,7 +311,7 @@ function update() {
   const said = mode === "tell" ? $("#mood").value.trim() : (guide.mood || guide.see.length);
   const moodName = prefs.mood ? C.MOODS[prefs.mood].label : null;
   const top = Object.entries(prefs.themes).filter(([, v]) => v >= .7).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => (SEE.find(s => s[0] === k) || [0, k])[1].toLowerCase());
-  $("#heard").innerHTML = said ? "Understood: " + [moodName && "feeling " + moodName, top.length && top.join(", ")].filter(Boolean).map(x => '<span class="tag">' + esc(x) + '</span>').join("")
+  $("#heard").innerHTML = said ? "Understood: " + (moodName ? '<span class="tag mood" style="--mc:' + (MOOD_COL[prefs.mood] || "var(--blue)") + '">' + esc(moodName) + '</span>' : "") + (top.length ? '<span class="tag">' + esc(top.join(", ")) + '</span>' : "")
     + (moodName || top.length ? "" : '<span class="tag">an easy, scenic ride</span>') : "Describe your mood, or tap an example.";
   ready();
   try { localStorage.setItem("ridemood", JSON.stringify({text: $("#mood").value, mode, guide})); } catch (e) {}
@@ -408,13 +448,14 @@ async function choose(i) {
   const gmaps = "https://www.google.com/maps/dir/?api=1&origin=" + here.lat + "," + here.lon + "&destination=" + p.lat + "," + p.lon + "&travelmode=bicycling";
   const CLOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 5.5V10l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
   const BIKE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="16" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="16" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 16l4-7h6l2 7M10 9L8.5 6H6.5M16 9l1-3h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  $("#pick").innerHTML = '<div class="kind">' + esc(C.CATEGORIES[p.cat].label) + (i ? " · Option " + (i + 1) : " · Best Fit") + "</div><h2>" + esc(p.name) + "</h2>" +
-    '<div class="stats"><div>' + CLOCK + '<span><b>' + mins + ' min</b> ' + (prefs.roundTrip ? "each way" : "one way") + '</span></div><div>' + BIKE + '<span><b>' + km.toFixed(1) + ' km</b> ' + (p.route ? "by bike route" : "estimated") + "</span></div></div>" +
+  $("#pick").style.setProperty("--cat", catVar(p.cat));
+  $("#pick").innerHTML = '<div class="kind"><span class="gl">' + catGlyph(p.cat) + '</span>' + esc(C.CATEGORIES[p.cat].label) + (i ? " · Option " + (i + 1) : " · Best Fit") + "</div><h2>" + esc(p.name) + "</h2>" +
+    '<div class="stats"><div class="clk">' + CLOCK + '<span><b>' + mins + ' min</b> ' + (prefs.roundTrip ? "each way" : "one way") + '</span></div><div class="bk">' + BIKE + '<span><b>' + km.toFixed(1) + ' km</b> ' + (p.route ? "by bike route" : "estimated") + "</span></div></div>" +
     (off ? '<p class="warn">This is ' + off + " than you asked for: about " + mins + " min instead of " + Math.round(prefs.roundTrip ? prefs.minutes / 2 : prefs.minutes) + ". Nothing closer to your ask fitted the mood.</p>" : "") +
     (p.noRoute ? '<p class="warn">The bike routing service didn\'t answer, so the line on the map is straight and the distance is an estimate. Google Maps will plan the real route.</p>' : "") +
     '<a class="btn primary" href="' + gmaps + '" target="_blank" rel="noopener">Get Directions</a>' +
     '<div class="hdr">Why This Ride</div><ul class="group why">' + C.reasons(p, prefs, km, new Date().getHours()).map(r => "<li>" + esc(r) + "</li>").join("") + "</ul>";
-  $("#alts").innerHTML = picks.map((x, j) => '<button class="alt" data-i="' + j + '"' + (j === i ? ' aria-current="true"' : "") + '><span class="dot">' + (j + 1) + '</span><span class="t"><b>' + esc(x.name) + "</b><span>" + esc(C.CATEGORIES[x.cat].label) + " · about " + C.minutesFor(x.route ? x.route.km : x.estKm, prefs.effort) + ' min</span></span><span class="chev" aria-hidden="true"></span></button>').join("");
+  $("#alts").innerHTML = picks.map((x, j) => '<button class="alt" style="--cat:' + catVar(x.cat) + '" data-i="' + j + '"' + (j === i ? ' aria-current="true"' : "") + '><span class="dot" aria-label="' + esc(C.CATEGORIES[x.cat].label) + '">' + catGlyph(x.cat) + '</span><span class="t"><b>' + esc(x.name) + "</b><span>" + esc(C.CATEGORIES[x.cat].label) + " · about " + C.minutesFor(x.route ? x.route.km : x.estKm, prefs.effort) + ' min</span></span><span class="chev" aria-hidden="true"></span></button>').join("");
   $("#altsTitle").textContent = picks.length > 1 ? "Your Options" : "";
   draw(p);
 }
@@ -434,11 +475,17 @@ function draw(p) {
   const blue = css("--blue") || "#007AFF", red = css("--red") || "#FF3B30";
   const line = p.route ? p.route.line.map(c => [c[1], c[0]]) : [[here.lat, here.lon], [p.lat, p.lon]];
   L.polyline(line, {color: "#fff", weight: 10, opacity: .9}).addTo(layer);
-  L.polyline(line, {color: blue, weight: 6, opacity: 1, dashArray: p.route ? null : "2 10", lineCap: "round"}).addTo(layer);
+  const rl = L.polyline(line, {color: blue, weight: 6, opacity: 1, dashArray: p.route ? null : "2 10", lineCap: "round"}).addTo(layer);
+  const path = rl.getElement && rl.getElement();                          // the route draws itself in (skipped with Reduce Motion)
+  if (path && p.route && !matchMedia("(prefers-reduced-motion: reduce)").matches && path.getTotalLength) {
+    setTimeout(() => { const len = path.getTotalLength(); path.style.strokeDasharray = len; path.style.strokeDashoffset = len;
+      path.getBoundingClientRect(); path.style.transition = "stroke-dashoffset .9s ease-out"; path.style.strokeDashoffset = 0;
+      setTimeout(() => { path.style.strokeDasharray = ""; path.style.transition = ""; }, 1000); }, 60);
+  }
   L.circleMarker([here.lat, here.lon], {radius: 13, stroke: false, fillColor: blue, fillOpacity: .18}).addTo(layer);
   L.circleMarker([here.lat, here.lon], {radius: 7, color: "#fff", weight: 3, fillColor: blue, fillOpacity: 1}).addTo(layer).bindTooltip("You");
   L.marker([p.lat, p.lon], {icon: L.divIcon({className: "", iconSize: [30, 40], iconAnchor: [15, 38],
-    html: '<svg width="30" height="40" viewBox="0 0 30 40" aria-hidden="true"><path d="M15 38c-1-6-12-13-12-23a12 12 0 1 1 24 0c0 10-11 17-12 23z" fill="' + red + '" stroke="#fff" stroke-width="2"/><circle cx="15" cy="15" r="5" fill="#fff"/></svg>'})}).addTo(layer).bindTooltip(p.name);
+    html: '<svg class="pin-drop" width="30" height="40" viewBox="0 0 30 40" aria-hidden="true"><path d="M15 38c-1-6-12-13-12-23a12 12 0 1 1 24 0c0 10-11 17-12 23z" fill="' + red + '" stroke="#fff" stroke-width="2"/><circle cx="15" cy="15" r="5" fill="#fff"/></svg>'})}).addTo(layer).bindTooltip(p.name);
   picks.forEach((x, j) => { if (x !== p) L.circleMarker([x.lat, x.lon], {radius: 7, color: "#fff", weight: 2, fillColor: "#8E8E93", fillOpacity: 1}).addTo(layer).on("click", () => choose(j)); });
   setTimeout(() => { map.invalidateSize(); map.fitBounds(L.latLngBounds(line).extend([p.lat, p.lon]), {paddingTopLeft: [40, 70], paddingBottomRight: [40, 40]}); }, 30);
 }
