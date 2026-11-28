@@ -21,10 +21,11 @@ To run it locally instead:
   suggested, and a place that is near in a straight line but far by road (water, a border) is dropped.
 - **Ranking:** mood fit 55%, closeness to the distance you asked for 37%, size of a park or lake 8%; the three picks
   are of different kinds where possible.
+- **Appearance:** Automatic (follows your device), Light or Dark, remembered on this device.
 - Nothing is stored on a server; your location goes only to the OpenStreetMap services above.
 
 ## Tests
 
     node --test core.test.js                         # 19 unit tests, offline
-    python3 e2e_test.py --leaflet <leaflet-1.9.4>    # 30 browser checks on a phone viewport, every service stubbed
+    python3 e2e_test.py --leaflet <leaflet-1.9.4>    # 34 browser checks on a phone viewport, every service stubbed
     node live_check.mjs                              # 5 real places in Singapore against the live services

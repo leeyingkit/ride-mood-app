@@ -174,6 +174,20 @@ with sync_playwright() as p:
     check("E-31 a place far by road (168 km) is never suggested", "Keppel Marina" not in opts and pg.inner_text("#pick h2") != "Keppel Marina", opts)
     ctx.close()
 
+    # Appearance: Automatic / Light / Dark, remembered, overrides the system both ways
+    ctx = b.new_context(**phone, color_scheme="dark"); pg = ctx.new_page(); stub(pg); pg.goto(BASE)
+    bg = lambda: pg.evaluate("getComputedStyle(document.body).backgroundColor")
+    auto_dark = bg(); pg.click('#theme [data-theme=light]'); forced_light = bg(); pg.reload(); remembered = bg()
+    pg.click('#theme [data-theme=auto]'); back_auto = bg(); pg.reload(); auto_after = (bg(), pg.get_attribute('#theme [data-theme=auto]', "aria-checked"))
+    check("E-32 appearance: Automatic follows the system; Light overrides a dark system and is remembered",
+          auto_dark == "rgb(0, 0, 0)" and forced_light == "rgb(242, 242, 247)" and remembered == forced_light and back_auto == auto_dark and auto_after == (auto_dark, "true"),
+          (auto_dark, forced_light, remembered, back_auto, auto_after))
+    ctx.close()
+    ctx = b.new_context(**phone, color_scheme="light"); pg = ctx.new_page(); stub(pg); pg.goto(BASE)
+    pg.click('#theme [data-theme=dark]'); d = pg.evaluate("getComputedStyle(document.body).backgroundColor")
+    check("E-33 Dark overrides a light system", d == "rgb(0, 0, 0)" and pg.get_attribute('#theme [data-theme=dark]', "aria-checked") == "true", d)
+    ctx.close()
+
     # 4. Small phone, dark mode
     ctx = b.new_context(viewport={"width": 360, "height": 740}, is_mobile=True, has_touch=True, color_scheme="dark", geolocation=TB, permissions=["geolocation"])
     pg = ctx.new_page(); stub(pg); pg.goto(BASE); pg.fill("#mood", "romantic sunset ride with my wife"); pg.click("#locate"); pg.wait_for_selector("#locStatus.ok")
