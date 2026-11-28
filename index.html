@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B7A6F">
+<title>Ride Mood</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+/* VOICE  calm, friendly, outdoorsy: a riding buddy who listens first
+   IDEA   a trail card: how you feel in, a ride out
+   PICTURE the live map with the route drawn on it
+   COLOUR  park-connector teal, sunset orange accent, white cards; same at night
+   TYPE    system SF stack, large titles; LAYOUT one calm column, thumb-reachable actions */
+:root{color-scheme:light dark;
+  --bg:#F2F4F3;--card:#fff;--ink:#16201E;--muted:#5D6B68;--line:rgba(0,0,0,.08);--teal:#0B7A6F;--teal2:#0E9A8C;--sun:#F26B1D;--soft:rgba(11,122,111,.09);--bad:#C62828;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0D1312;--card:#18201F;--ink:#ECF2F0;--muted:#9AA9A5;--line:rgba(255,255,255,.09);--teal:#3CC4B4;--teal2:#2FB0A1;--sun:#FF8A3D;--soft:rgba(60,196,180,.12);--bad:#FF6B6B}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);-webkit-font-smoothing:antialiased;overflow-x:clip}
+.wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 28px)}
+header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+header svg{width:34px;height:34px;flex:none}
+header b{font-size:19px;letter-spacing:-.02em} header span{color:var(--muted);font-size:13px;display:block;line-height:1.2}
+h1{font-size:clamp(28px,8vw,36px);line-height:1.08;letter-spacing:-.03em;margin:6px 0 16px;text-wrap:balance}
+.card{background:var(--card);border-radius:20px;padding:18px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 30px rgba(0,0,0,.05);margin-bottom:14px}
+.card h2{font-size:17px;margin:0 0 10px;letter-spacing:-.01em}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:rgba(118,118,128,.12);border-radius:11px;padding:3px;margin-bottom:14px}
+.seg button{all:unset;text-align:center;font-size:14px;font-weight:600;padding:9px 0;border-radius:9px;cursor:pointer;min-height:26px}
+.seg button[aria-selected=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+textarea,input[type=text]{width:100%;font:16px/1.4 var(--font);color:var(--ink);background:var(--soft);border:0;border-radius:14px;padding:12px 14px;outline:none}
+textarea{min-height:96px;resize:vertical}
+textarea:focus,input:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 40%,transparent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{all:unset;cursor:pointer;font-size:14px;padding:9px 13px;border-radius:999px;background:var(--soft);color:var(--ink);min-height:26px;display:inline-flex;align-items:center}
+.chip[aria-pressed=true]{background:var(--teal);color:#fff}
+.chip:focus-visible,.btn:focus-visible,.seg button:focus-visible,.alt:focus-visible{outline:3px solid color-mix(in srgb,var(--teal) 55%,transparent);outline-offset:2px}
+.q{font-size:13px;font-weight:600;color:var(--muted);margin:14px 0 2px}
+.q:first-child{margin-top:0}
+.heard{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;font-size:13.5px;color:var(--muted)}
+.heard .tag{background:var(--soft);color:var(--ink);padding:4px 10px;border-radius:999px;font-size:13px}
+.adjust{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.adjust label{font-size:12.5px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px}
+select{width:100%;font:15px var(--font);color:var(--ink);background:var(--soft);border:0;border-radius:12px;padding:11px 12px;min-height:44px}
+.switch{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14.5px;min-height:44px}
+.switch input{width:22px;height:22px;accent-color:var(--teal)}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:14px;font-weight:600;font-size:16px;text-align:center}
+.primary{background:var(--teal);color:#fff;width:100%;font-size:17px;min-height:54px;border-radius:16px}
+.primary[disabled]{opacity:.5;cursor:default}
+.ghost{background:var(--soft);color:var(--teal)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 150px}
+.where{display:flex;gap:8px;margin-top:10px}
+.where input{flex:1}
+.status{font-size:13.5px;color:var(--muted);margin-top:10px;min-height:20px}
+.status.bad{color:var(--bad)} .status.ok{color:var(--teal)}
+.sugg{list-style:none;margin:8px 0 0;padding:0;border-radius:14px;overflow:hidden;background:var(--soft)}
+.sugg button{all:unset;display:block;box-sizing:border-box;width:100%;padding:12px 14px;font-size:14.5px;cursor:pointer;border-top:1px solid var(--line);min-height:44px}
+.sugg li:first-child button{border-top:0}
+.note{font-size:12px;color:var(--muted);margin:10px 2px 0}
+/* results */
+#results{display:none} body.show-results #results{display:block} body.show-results #ask{display:none}
+.map{position:relative;height:min(46vh,380px);border-radius:20px;overflow:hidden;background:var(--soft);margin-bottom:14px;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.map .leaflet-container{height:100%;width:100%;font:13px var(--font);background:var(--soft)}
+.mapmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--muted);font-size:14px}
+.pick .kind{font-size:12.5px;font-weight:700;color:var(--sun);text-transform:none;letter-spacing:.01em}
+.pick h2{font-size:24px;line-height:1.15;margin:2px 0 10px;letter-spacing:-.02em}
+.stats{display:flex;gap:22px;margin:4px 0 12px}
+.stats b{display:block;font-size:26px;letter-spacing:-.02em;line-height:1.1;white-space:nowrap} .stats span{font-size:12.5px;color:var(--muted)}
+.why{margin:0 0 14px;padding-left:18px} .why li{margin:5px 0;font-size:15px}
+.warn{font-size:13.5px;background:color-mix(in srgb,var(--sun) 12%,transparent);border-radius:12px;padding:10px 12px;margin:0 0 12px}
+.alts{display:grid;gap:10px}
+.alt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:12px;align-items:center;background:var(--card);border-radius:16px;padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.04);min-height:56px}
+.alt .dot{width:34px;height:34px;border-radius:50%;background:var(--soft);color:var(--teal);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.alt b{display:block;font-size:15px} .alt span{font-size:13px;color:var(--muted)}
+.alt[aria-current=true]{box-shadow:0 0 0 2px var(--teal)}
+.loading{display:none;position:fixed;inset:0;z-index:999;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);align-items:center;justify-content:center;flex-direction:column;gap:14px;font-weight:600}
+body.busy .loading{display:flex}
+.wheel{width:54px;height:54px;border-radius:50%;border:5px solid var(--soft);border-top-color:var(--teal);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.wheel{animation:none}}
+.err{display:none} .err.show{display:block}
+footer{font-size:11.5px;color:var(--muted);text-align:center;margin-top:18px}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#0B7A6F"/><circle cx="12" cy="25" r="6" fill="none" stroke="#fff" stroke-width="2.4"/><circle cx="28" cy="25" r="6" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M12 25l5-9h8l3 9M17 16l-2-4h-3M25 16l1-4h3" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="25" r="1.6" fill="#F26B1D"/></svg>
+    <div><b>Ride Mood</b><span>A bike ride for how you feel</span></div>
+  </header>
+
+  <section id="ask">
+    <h1>How are you feeling?</h1>
+    <div class="card">
+      <div class="seg" role="tablist">
+        <button role="tab" id="t-tell" aria-selected="true" aria-controls="p-tell">Tell me</button>
+        <button role="tab" id="t-guide" aria-selected="false" aria-controls="p-guide">Help me choose</button>
+      </div>
+      <div id="p-tell" role="tabpanel" aria-labelledby="t-tell">
+        <label for="mood" class="q" style="display:block;margin-top:0">In your own words</label>
+        <textarea id="mood" maxlength="500" placeholder="Stressed after work, want something calm by the water, about half an hour"></textarea>
+        <div class="chips" id="examples"></div>
+      </div>
+      <div id="p-guide" role="tabpanel" aria-labelledby="t-guide" hidden>
+        <div class="q">Your mood</div><div class="chips" data-group="mood"></div>
+        <div class="q">Time to ride there</div><div class="chips" data-group="minutes"></div>
+        <div class="q">Effort</div><div class="chips" data-group="effort"></div>
+        <div class="q">You'd like to see (pick any)</div><div class="chips" data-group="see" data-multi="1"></div>
+      </div>
+      <div class="heard" id="heard" aria-live="polite"></div>
+      <div class="adjust">
+        <div><label for="adj-min">Time</label><select id="adj-min"></select></div>
+        <div><label for="adj-eff">Effort</label><select id="adj-eff"><option value="easy">Easy</option><option value="moderate">Moderate</option><option value="hard">Workout</option></select></div>
+      </div>
+      <label class="switch"><input type="checkbox" id="round"> There and back (time is split both ways)</label>
+    </div>
+
+    <div class="card">
+      <h2>Where are you?</h2>
+      <button class="btn ghost" id="locate" style="width:100%">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 19-7-4-7 4z" fill="currentColor" transform="rotate(45 12 12)"/></svg>Use my location</button>
+      <form class="where" id="whereForm"><input type="text" id="where" placeholder="or type a place, e.g. Tiong Bahru" aria-label="Type a place" autocomplete="off"><button class="btn ghost" type="submit">Find</button></form>
+      <ul class="sugg" id="sugg" hidden></ul>
+      <div class="status" id="locStatus" aria-live="polite"></div>
+    </div>
+
+    <button class="btn primary" id="go" disabled>Find my ride</button>
+    <p class="note">Your location goes to OpenStreetMap services to find places and a route. Nothing is stored.</p>
+  </section>
+
+  <section id="results">
+    <div class="map"><div id="map"></div><div class="mapmsg" id="mapmsg" hidden></div></div>
+    <div class="card pick" id="pick"></div>
+    <div class="card err" id="err"></div>
+    <h2 style="font-size:17px;margin:18px 4px 10px" id="altsTitle">Your options</h2>
+    <div class="alts" id="alts"></div>
+    <div class="row" style="margin-top:16px"><button class="btn ghost" id="again">Change mood or place</button></div>
+  </section>
+  <footer>Places and routes © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · routing by FOSSGIS OSRM</footer>
+</div>
+<div class="loading" role="status" aria-live="polite"><div class="wheel"></div><div id="busyMsg">Finding places that fit…</div></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="core.js"></script>
+<script>
+{
+const C = window.RideCore, $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
+const ROUTERS = [
+  (a, b) => ({url: "https://routing.openstreetmap.de/routed-bike/route/v1/driving/" + a.lon + "," + a.lat + ";" + b.lon + "," + b.lat + "?overview=full&geometries=geojson",
+              read: j => j.routes && j.routes[0] && {km: j.routes[0].distance / 1000, line: j.routes[0].geometry.coordinates}}),
+  (a, b) => ({url: "https://brouter.de/brouter?lonlats=" + a.lon + "," + a.lat + "|" + b.lon + "," + b.lat + "&profile=trekking&alternativeidx=0&format=geojson",
+              read: j => j.features && j.features[0] && {km: +j.features[0].properties["track-length"] / 1000, line: j.features[0].geometry.coordinates.map(c => [c[0], c[1]])}}),
+];
+const NOMINATIM = "https://nominatim.openstreetmap.org";
+const MOODS = [["stressed","Stressed"],["tired","Tired"],["sad","A bit down"],["happy","Happy"],["restless","Restless"],["adventurous","Adventurous"],["romantic","Romantic"],["hungry","Hungry"],["angry","Frustrated"]];
+const SEE = [["water","Water"],["green","Greenery"],["views","A view"],["food","Food & coffee"],["quiet","Quiet"],["city","City buzz"],["culture","Culture"]];
+const MINS = [15, 20, 30, 45, 60, 90, 120];
+const EFF = [["easy","Easy"],["moderate","Moderate"],["hard","Workout"]];
+const EXAMPLES = ["Stressed, want something calm by the water", "Restless, need a proper workout for an hour", "Hungry, quick ride to good coffee", "Date night, somewhere scenic at sunset"];
+
+let mode = "tell", guide = {mood: null, minutes: null, effort: null, see: []}, here = null, prefs = null, adj = {}, picks = [], cur = 0, map = null, layer = null;
+
+async function getJSON(url, opt, ms, outer) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || 20000);
+  if (outer) outer.addEventListener("abort", () => ctl.abort());
+  try { const r = await fetch(url, Object.assign({}, opt || {}, {signal: ctl.signal})); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+
+/* ---------- inputs ---------- */
+$("#examples").innerHTML = EXAMPLES.map(e => '<button class="chip" type="button">' + esc(e) + '</button>').join("");
+$("#examples").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) { $("#mood").value = b.textContent; adj = {}; update(); } });
+const groups = {mood: MOODS, minutes: MINS.map(m => [m, m < 60 ? m + " min" : (m / 60) + " h"]), effort: EFF, see: SEE};
+document.querySelectorAll("[data-group]").forEach(g => {
+  const k = g.dataset.group;
+  g.innerHTML = groups[k].map(([v, l]) => '<button class="chip" type="button" aria-pressed="false" data-v="' + v + '">' + l + '</button>').join("");
+  g.addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    const v = k === "minutes" ? +b.dataset.v : b.dataset.v;
+    if (g.dataset.multi) { guide.see = guide.see.includes(v) ? guide.see.filter(x => x !== v) : guide.see.concat(v); }
+    else guide[k] = guide[k] === v ? null : v;
+    g.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", g.dataset.multi ? guide.see.includes(c.dataset.v) : String(guide[k]) === c.dataset.v));
+    if (k === "minutes" || k === "effort") delete adj[k === "minutes" ? "minutes" : "effort"];
+    update();
+  });
+});
+$("#adj-min").innerHTML = [10, 15, 20, 30, 45, 60, 75, 90, 120, 150, 180].map(m => '<option value="' + m + '">' + (m < 60 ? m + " min" : (m % 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m / 60 + " h")) + '</option>').join("");
+$("#adj-min").addEventListener("change", e => { adj.minutes = +e.target.value; update(); });
+$("#adj-eff").addEventListener("change", e => { adj.effort = e.target.value; update(); });
+$("#round").addEventListener("change", e => { adj.roundTrip = e.target.checked; update(); });
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+  mode = b.id === "t-tell" ? "tell" : "guide";
+  document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-selected", x === b));
+  $("#p-tell").hidden = mode !== "tell"; $("#p-guide").hidden = mode !== "guide"; adj = {}; update();
+}));
+$("#mood").addEventListener("input", () => { adj = {}; update(); });
+
+function nearestMin(m) { const o = [...$("#adj-min").options].map(x => +x.value); return o.reduce((a, b) => Math.abs(b - m) < Math.abs(a - m) ? b : a); }
+function update() {
+  const base = mode === "tell" ? C.parseMood($("#mood").value) : C.fromChoices(guide);
+  prefs = Object.assign({}, base, adj);
+  if (adj.minutes == null) prefs.minutes = nearestMin(base.minutes);
+  $("#adj-min").value = prefs.minutes; $("#adj-eff").value = prefs.effort; $("#round").checked = !!prefs.roundTrip;
+  const said = mode === "tell" ? $("#mood").value.trim() : (guide.mood || guide.see.length);
+  const moodName = prefs.mood ? C.MOODS[prefs.mood].label : null;
+  const top = Object.entries(prefs.themes).filter(([, v]) => v >= .7).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => (SEE.find(s => s[0] === k) || [0, k])[1].toLowerCase());
+  $("#heard").innerHTML = said ? "I hear: " + [moodName && "feeling " + moodName, top.length && top.join(", ")].filter(Boolean).map(x => '<span class="tag">' + esc(x) + '</span>').join("")
+    + (moodName || top.length ? "" : '<span class="tag">an easy, scenic ride</span>') : "";
+  ready();
+  try { localStorage.setItem("ridemood", JSON.stringify({text: $("#mood").value, mode, guide})); } catch (e) {}
+}
+function ready() { $("#go").disabled = !here; }
+
+/* ---------- location ---------- */
+function setHere(p, label) { here = p; $("#locStatus").className = "status ok"; $("#locStatus").textContent = "Starting from " + label; $("#sugg").hidden = true; ready(); }
+function locStatus(t, bad) { $("#locStatus").className = "status" + (bad ? " bad" : ""); $("#locStatus").textContent = t; }
+$("#locate").addEventListener("click", () => {
+  if (!navigator.geolocation) { locStatus("This browser can't share your location. Type a place instead.", true); $("#where").focus(); return; }
+  locStatus("Finding you…");
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const p = {lat: pos.coords.latitude, lon: pos.coords.longitude};
+    setHere(p, "your current location");
+    try { const j = await getJSON(NOMINATIM + "/reverse?format=jsonv2&zoom=16&lat=" + p.lat + "&lon=" + p.lon, null, 8000);
+      const a = j.address || {}; const n = a.suburb || a.neighbourhood || a.quarter || a.city_district || a.road;
+      if (n && here === p) setHere(p, "near " + n); } catch (e) {}
+  }, err => {
+    locStatus(err.code === 1 ? "Location is turned off for this page. Type where you are instead." : "Couldn't get your location. Type where you are instead.", true);
+    $("#where").focus();
+  }, {enableHighAccuracy: false, timeout: 12000, maximumAge: 120000});
+});
+$("#whereForm").addEventListener("submit", async e => {
+  e.preventDefault(); const q = $("#where").value.trim(); if (q.length < 2) return;
+  locStatus("Looking up " + q + "…");
+  try {
+    const j = await getJSON(NOMINATIM + "/search?format=jsonv2&limit=5&q=" + encodeURIComponent(q), null, 10000);
+    if (!j.length) { locStatus("No place called that. Try a street, area or landmark.", true); return; }
+    if (j.length === 1) { setHere({lat: +j[0].lat, lon: +j[0].lon}, j[0].display_name.split(",").slice(0, 2).join(",")); return; }
+    $("#sugg").innerHTML = j.map((r, i) => '<li><button type="button" data-i="' + i + '">' + esc(r.display_name) + '</button></li>').join("");
+    $("#sugg").hidden = false; $("#sugg")._r = j; locStatus("Which one?");
+  } catch (err) { locStatus("Place search is unreachable right now. Check your connection, or use your location.", true); }
+});
+$("#sugg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const r = $("#sugg")._r[+b.dataset.i];
+  setHere({lat: +r.lat, lon: +r.lon}, r.display_name.split(",").slice(0, 2).join(",")); });
+
+/* ---------- search ---------- */
+/* The public Overpass servers are often slow. Ask the main one; if it hasn't answered in a few seconds (or fails),
+   ask the mirrors too, one by one, and take the first good answer. Results are kept for 30 minutes. */
+const CACHE_MS = 30 * 60 * 1000, memo = new Map();
+async function overpass(q) {
+  const hit = memo.get(q); if (hit && Date.now() - hit.t < CACHE_MS) return hit.j;
+  try { const s = JSON.parse(sessionStorage.getItem("op:" + q) || "null"); if (s && Date.now() - s.t < CACHE_MS) { memo.set(q, s); return s.j; } } catch (e) {}
+  const stop = new AbortController(), opt = {method: "POST", body: "data=" + encodeURIComponent(q), headers: {"Content-Type": "application/x-www-form-urlencoded"}};
+  const slow = [setTimeout(() => busy(true, "OpenStreetMap is slow right now, still looking…"), 9000),
+                setTimeout(() => busy(true, "Still waiting for the places service…"), 30000)];
+  let pending = OVERPASS.length, nextIdx = 1, done = false;
+  try {
+    return await new Promise((resolve, reject) => {
+      const launch = i => getJSON(OVERPASS[i], opt, 55000, stop.signal).then(j => {
+          if (done) return;
+          if (!j || !Array.isArray(j.elements)) throw new Error("bad answer");
+          done = true; resolve(j); try { const v = {t: Date.now(), j}; memo.set(q, v); sessionStorage.setItem("op:" + q, JSON.stringify(v)); } catch (e) {}
+        }).catch(() => { if (done) return; if (nextIdx < OVERPASS.length) launch(nextIdx++); if (--pending === 0) reject(new Error("all places servers failed")); });
+      launch(0);
+      const hedge = setInterval(() => { if (done || nextIdx >= OVERPASS.length) return clearInterval(hedge); launch(nextIdx++); }, 6000);
+      stop.signal.addEventListener("abort", () => clearInterval(hedge));
+    });
+  } finally { done = true; stop.abort(); slow.forEach(clearTimeout); }
+}
+async function route(a, b) {
+  for (const r of ROUTERS) {
+    const {url, read} = r(a, b);
+    try { const x = read(await getJSON(url, null, 15000)); if (x && x.km > 0) return x; } catch (e) {}
+  }
+  return null;
+}
+/* Places: Photon first (fast; seven small lookups in parallel), Overpass as the fallback (complete, but often slow). */
+async function photon(p, at, t) {
+  const key = "ph:" + JSON.stringify([p.themes.food >= .3, p.themes.culture >= .3, at.lat.toFixed(3), at.lon.toFixed(3), t.km]);
+  const hit = memo.get(key); if (hit && Date.now() - hit.t < CACHE_MS) return hit.j;
+  const res = await Promise.allSettled(C.photonUrls(p, at, t).map(u => getJSON(u, null, 12000)));
+  const ok = res.filter(r => r.status === "fulfilled").map(r => r.value);
+  if (!ok.length) throw new Error("photon unreachable");
+  const places = C.placesFromPhoton(ok); memo.set(key, {t: Date.now(), j: places}); return places;
+}
+async function findPlaces() {
+  const t = C.target(prefs);
+  try {
+    const ps = await photon(prefs, here, t), s = C.suggest(ps, prefs, here, 8);
+    if (s.picks.length) return s;
+  } catch (e) {}
+  busy(true, "Looking further afield…");
+  return C.suggest(C.placesFrom(await overpass(C.overpassQuery(prefs, here, t))), prefs, here, 8);
+}
+/* Route candidates in order and keep the first three that are sensible by bike (max six route lookups). */
+async function checkRoutes(cands, wide) {
+  const keep = []; let tries = 0, routerDown = false;
+  for (const c of cands) {
+    if (keep.length >= 3 || tries >= 6) break;
+    if (routerDown) { c.noRoute = true; keep.push(c); continue; }
+    busy(true, keep.length ? "Checking another idea…" : "Planning a bike route…");
+    tries++; c.route = await route(here, c);
+    if (!c.route) { c.noRoute = true; routerDown = true; keep.push(c); continue; }
+    if (C.routeOk(c, c.route.km, prefs, wide)) keep.push(c);
+  }
+  return keep;
+}
+function busy(on, msg) { document.body.classList.toggle("busy", on); if (msg) $("#busyMsg").textContent = msg; }
+function showErr(title, body, actions) {
+  $("#pick").style.display = "none"; $("#alts").innerHTML = ""; $("#altsTitle").style.display = "none";
+  $("#err").innerHTML = "<h2>" + esc(title) + "</h2><p>" + esc(body) + '</p><div class="row">' + actions.map(([id, l]) => '<button class="btn ' + (id === "retry" ? "primary" : "ghost") + '" data-act="' + id + '">' + l + "</button>").join("") + "</div>";
+  $("#err").classList.add("show");
+}
+$("#err").addEventListener("click", e => { const a = e.target.closest("[data-act]"); if (!a) return; a.dataset.act === "retry" ? search() : back(); });
+function back() { document.body.classList.remove("show-results"); window.scrollTo(0, 0); }
+$("#again").addEventListener("click", back);
+$("#go").addEventListener("click", search);
+
+async function search() {
+  if (!here) return;
+  document.body.classList.add("show-results"); $("#err").classList.remove("show"); $("#pick").style.display = ""; $("#altsTitle").style.display = "";
+  initMap();
+  busy(true, "Finding places that fit…");
+  let found;
+  try { found = await findPlaces(); }
+  catch (e) { busy(false); return showErr("Can't reach the places service", "OpenStreetMap's place search didn't answer. It's usually busy for a minute or two.", [["retry", "Try again"], ["back", "Change mood or time"]]); }
+  const wide = found.wide;
+  picks = found.picks.length ? await checkRoutes(found.picks, wide) : [];
+  if (!picks.length) { busy(false); return showErr("Nothing that fits nearby", found.picks.length
+      ? "The places that fit your mood are much further by bike than they look (water or a border in the way). Try a longer ride or another starting point."
+      : "I couldn't find a matching spot within reach. Try a longer ride, a different mood, or another starting point.", [["back", "Change mood or time"], ["retry", "Search again"]]); }
+  picks.forEach(p => p.wide = wide);
+  await choose(0);
+  busy(false);
+}
+
+async function choose(i) {
+  cur = i; const p = picks[i];
+  if (!p.route && !p.noRoute) { busy(true, "Planning a bike route…"); p.route = await route(here, p); if (!p.route) p.noRoute = true; busy(false); }
+  const km = p.route ? p.route.km : p.estKm, mins = C.minutesFor(km, prefs.effort);
+  const t = C.target(prefs); const off = km > t.max ? "further" : km < t.min ? "nearer" : null;
+  const gmaps = "https://www.google.com/maps/dir/?api=1&origin=" + here.lat + "," + here.lon + "&destination=" + p.lat + "," + p.lon + "&travelmode=bicycling";
+  $("#pick").innerHTML = '<div class="kind">' + esc(C.CATEGORIES[p.cat].label) + (i ? " · alternative" : " · best fit") + "</div><h2>" + esc(p.name) + "</h2>" +
+    '<div class="stats"><div><b>' + mins + ' min</b><span>' + (prefs.roundTrip ? "each way" : "one way") + '</span></div><div><b>' + km.toFixed(1) + ' km</b><span>' + (p.route ? "by bike route" : "estimated") + "</span></div></div>" +
+    (off ? '<p class="warn">This is ' + off + " than you asked for: about " + mins + " min instead of " + Math.round(prefs.roundTrip ? prefs.minutes / 2 : prefs.minutes) + ". Nothing closer to your ask fitted the mood.</p>" : "") +
+    (p.noRoute ? '<p class="warn">The bike routing service didn\'t answer, so the line on the map is straight and the distance is an estimate. Google Maps will plan the real route.</p>' : "") +
+    '<ul class="why">' + C.reasons(p, prefs, km, new Date().getHours()).map(r => "<li>" + esc(r) + "</li>").join("") + "</ul>" +
+    '<div class="row"><a class="btn primary" href="' + gmaps + '" target="_blank" rel="noopener">Ride there in Google Maps</a></div>';
+  $("#alts").innerHTML = picks.map((x, j) => '<button class="alt" data-i="' + j + '"' + (j === i ? ' aria-current="true"' : "") + '><span class="dot">' + (j + 1) + '</span><span><b>' + esc(x.name) + "</b><span>" + esc(C.CATEGORIES[x.cat].label) + " · about " + C.minutesFor(x.route ? x.route.km : x.estKm, prefs.effort) + " min</span></span></button>").join("");
+  $("#altsTitle").textContent = picks.length > 1 ? "Your " + picks.length + " options" : "";
+  draw(p);
+}
+$("#alts").addEventListener("click", e => { const b = e.target.closest(".alt"); if (b) { choose(+b.dataset.i); window.scrollTo({top: 0, behavior: "smooth"}); } });
+
+/* ---------- map ---------- */
+function initMap() {
+  if (map || !window.L) { if (!window.L) { $("#mapmsg").hidden = false; $("#mapmsg").textContent = "The map couldn't load. The ride details below still work."; } return; }
+  map = L.map("map", {zoomControl: false, attributionControl: true});
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: "© OpenStreetMap"}).addTo(map);
+  layer = L.layerGroup().addTo(map);
+}
+function draw(p) {
+  if (!map) return;
+  layer.clearLayers();
+  const teal = getComputedStyle(document.documentElement).getPropertyValue("--teal").trim() || "#0B7A6F";
+  const line = p.route ? p.route.line.map(c => [c[1], c[0]]) : [[here.lat, here.lon], [p.lat, p.lon]];
+  L.polyline(line, {color: teal, weight: 6, opacity: .9, dashArray: p.route ? null : "8 10"}).addTo(layer);
+  L.circleMarker([here.lat, here.lon], {radius: 8, color: "#fff", weight: 3, fillColor: teal, fillOpacity: 1}).addTo(layer).bindTooltip("You");
+  L.circleMarker([p.lat, p.lon], {radius: 10, color: "#fff", weight: 3, fillColor: "#F26B1D", fillOpacity: 1}).addTo(layer).bindTooltip(p.name);
+  picks.forEach((x, j) => { if (x !== p) L.circleMarker([x.lat, x.lon], {radius: 6, color: "#fff", weight: 2, fillColor: "#8A9A96", fillOpacity: 1}).addTo(layer).on("click", () => choose(j)); });
+  setTimeout(() => { map.invalidateSize(); map.fitBounds(L.latLngBounds(line).extend([p.lat, p.lon]), {padding: [28, 28]}); }, 30);
+}
+
+/* ---------- restore ---------- */
+try { const s = JSON.parse(localStorage.getItem("ridemood") || "null"); if (s && s.text) $("#mood").value = s.text; } catch (e) {}
+update();
+window.__ride = {get picks() { return picks; }, get prefs() { return prefs; }};
+}
+</script>
+</body>
+</html>
