@@ -3,144 +3,194 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0B7A6F">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ride Mood">
 <title>Ride Mood</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
-/* VOICE  calm, friendly, outdoorsy: a riding buddy who listens first
-   IDEA   a trail card: how you feel in, a ride out
-   PICTURE the live map with the route drawn on it
-   COLOUR  park-connector teal, sunset orange accent, white cards; same at night
-   TYPE    system SF stack, large titles; LAYOUT one calm column, thumb-reachable actions */
+/* VOICE   a calm riding buddy; Apple Human Interface Guidelines throughout
+   IDEA    two native-feeling screens: an inset grouped form (like Settings), then Maps-style results
+   PICTURE the live map with the route, under a bottom sheet with a grabber
+   COLOUR  iOS system colours: grouped background, systemBlue tint and route, red destination pin; dark at night
+   TYPE    SF Pro via the system stack, iOS text styles (34 large title, 17 body, 13 footnote); LAYOUT one column, primary action pinned in thumb reach */
 :root{color-scheme:light dark;
-  --bg:#F2F4F3;--card:#fff;--ink:#16201E;--muted:#5D6B68;--line:rgba(0,0,0,.08);--teal:#0B7A6F;--teal2:#0E9A8C;--sun:#F26B1D;--soft:rgba(11,122,111,.09);--bad:#C62828;
-  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-@media (prefers-color-scheme:dark){:root{--bg:#0D1312;--card:#18201F;--ink:#ECF2F0;--muted:#9AA9A5;--line:rgba(255,255,255,.09);--teal:#3CC4B4;--teal2:#2FB0A1;--sun:#FF8A3D;--soft:rgba(60,196,180,.12);--bad:#FF6B6B}}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);-webkit-font-smoothing:antialiased;overflow-x:clip}
-.wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 28px)}
-header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
-header svg{width:34px;height:34px;flex:none}
-header b{font-size:19px;letter-spacing:-.02em} header span{color:var(--muted);font-size:13px;display:block;line-height:1.2}
-h1{font-size:clamp(28px,8vw,36px);line-height:1.08;letter-spacing:-.03em;margin:6px 0 16px;text-wrap:balance}
-.card{background:var(--card);border-radius:20px;padding:18px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 30px rgba(0,0,0,.05);margin-bottom:14px}
-.card h2{font-size:17px;margin:0 0 10px;letter-spacing:-.01em}
-.seg{display:grid;grid-template-columns:1fr 1fr;background:rgba(118,118,128,.12);border-radius:11px;padding:3px;margin-bottom:14px}
-.seg button{all:unset;text-align:center;font-size:14px;font-weight:600;padding:9px 0;border-radius:9px;cursor:pointer;min-height:26px}
-.seg button[aria-selected=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-textarea,input[type=text]{width:100%;font:16px/1.4 var(--font);color:var(--ink);background:var(--soft);border:0;border-radius:14px;padding:12px 14px;outline:none}
-textarea{min-height:96px;resize:vertical}
-textarea:focus,input:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 40%,transparent)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.chip{all:unset;cursor:pointer;font-size:14px;padding:9px 13px;border-radius:999px;background:var(--soft);color:var(--ink);min-height:26px;display:inline-flex;align-items:center}
-.chip[aria-pressed=true]{background:var(--teal);color:#fff}
-.chip:focus-visible,.btn:focus-visible,.seg button:focus-visible,.alt:focus-visible{outline:3px solid color-mix(in srgb,var(--teal) 55%,transparent);outline-offset:2px}
-.q{font-size:13px;font-weight:600;color:var(--muted);margin:14px 0 2px}
-.q:first-child{margin-top:0}
-.heard{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;font-size:13.5px;color:var(--muted)}
-.heard .tag{background:var(--soft);color:var(--ink);padding:4px 10px;border-radius:999px;font-size:13px}
-.adjust{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.adjust label{font-size:12.5px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px}
-select{width:100%;font:15px var(--font);color:var(--ink);background:var(--soft);border:0;border-radius:12px;padding:11px 12px;min-height:44px}
-.switch{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14.5px;min-height:44px}
-.switch input{width:22px;height:22px;accent-color:var(--teal)}
-.btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:14px;font-weight:600;font-size:16px;text-align:center}
-.primary{background:var(--teal);color:#fff;width:100%;font-size:17px;min-height:54px;border-radius:16px}
-.primary[disabled]{opacity:.5;cursor:default}
-.ghost{background:var(--soft);color:var(--teal)}
-.row{display:flex;gap:10px;flex-wrap:wrap}
-.row>*{flex:1 1 150px}
-.where{display:flex;gap:8px;margin-top:10px}
+  --bg:#F2F2F7;--card:#FFFFFF;--fill:rgba(118,118,128,.12);--fill2:rgba(118,118,128,.08);--label:#000;--sec:rgba(60,60,67,.6);--ter:rgba(60,60,67,.3);
+  --sep:rgba(60,60,67,.29);--blue:#007AFF;--red:#FF3B30;--orange:#FF9500;--green:#34C759;--bar:rgba(249,249,249,.82);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1C1C1E;--fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.16);--label:#fff;--sec:rgba(235,235,245,.6);
+  --ter:rgba(235,235,245,.3);--sep:rgba(84,84,88,.6);--blue:#0A84FF;--red:#FF453A;--orange:#FF9F0A;--green:#30D158;--bar:rgba(22,22,24,.82)}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--label);font:17px/1.29 var(--font);letter-spacing:-.022em;-webkit-font-smoothing:antialiased;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+.wrap{max-width:600px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 110px)}
+.appname{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--sec);margin:4px 4px 0}
+.appname svg{width:22px;height:22px;flex:none}
+h1{font-size:34px;line-height:1.12;font-weight:700;letter-spacing:.011em;margin:6px 4px 18px;text-wrap:balance}
+/* inset grouped lists */
+.hdr{font-size:13px;color:var(--sec);margin:22px 16px 7px;letter-spacing:-.003em}
+.ftr{font-size:13px;color:var(--sec);margin:7px 16px 0;line-height:1.38;letter-spacing:-.003em}
+.group{background:var(--card);border-radius:10px;overflow:hidden}
+.cell{position:relative;display:flex;align-items:center;gap:12px;min-height:44px;padding:11px 16px}
+.cell+.cell::before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--sep)}
+.cell.icon+.cell::before,.cell+.cell.icon::before{left:52px}
+.cell.icon{padding-top:0;padding-bottom:0}
+.cell.icon input,.cell.icon .linkbtn{min-height:44px}
+.cell .lbl{flex:1}
+.cell .ic{width:24px;height:24px;flex:none;color:var(--blue);display:flex;align-items:center;justify-content:center}
+.pad{padding:12px 16px}
+/* segmented control */
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--fill);border-radius:9px;padding:2px;margin:12px 16px 4px}
+.seg button{all:unset;text-align:center;font-size:13px;font-weight:500;padding:11px 0;border-radius:7px;cursor:pointer;min-height:18px;line-height:18px}
+.seg button[aria-selected=true]{background:var(--card);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+@media (prefers-color-scheme:dark){.seg button[aria-selected=true]{background:#636366}}
+textarea,input[type=text]{width:100%;background:transparent;border:0;outline:none;font-size:17px;padding:0}
+textarea{min-height:88px;resize:none;line-height:1.29;display:block}
+::placeholder{color:var(--ter)}
+/* chips: one scrolling line of suggestions, and token groups in the guided view */
+.sugs{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 16px 14px;scrollbar-width:none}
+.sugs::-webkit-scrollbar{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 16px 14px}
+.chip{all:unset;cursor:pointer;font-size:15px;padding:9px 14px;border-radius:999px;background:var(--fill2);white-space:nowrap;scroll-snap-align:start;min-height:22px;line-height:22px}
+.chip[aria-pressed=true]{background:var(--blue);color:#fff}
+.q{font-size:13px;color:var(--sec);padding:12px 16px 8px}
+.heard{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.heard .tag{color:var(--label);font-weight:500}
+.heard .tag+.tag::before{content:"· ";color:var(--sec);font-weight:400}
+/* pop-up buttons (Settings style) and the switch */
+.pop{position:relative;display:flex;align-items:center;gap:4px;color:var(--sec)}
+.pop select{appearance:none;-webkit-appearance:none;background:transparent;border:0;color:var(--sec);font-size:17px;text-align:right;text-align-last:right;padding:0 18px 0 0;min-height:44px;cursor:pointer;direction:rtl}
+.pop select option{direction:ltr}
+.pop::after{content:"";position:absolute;right:2px;top:50%;width:7px;height:7px;border:solid var(--ter);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.switch{display:flex;align-items:center;gap:12px;cursor:pointer}
+.switch input{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:16px;background:var(--fill);position:relative;transition:background .2s;flex:none;margin:0;cursor:pointer}
+.switch input::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 3px 1px rgba(0,0,0,.06);transition:transform .2s}
+.switch input:checked{background:var(--green)} .switch input:checked::after{transform:translateX(20px)}
+.linkbtn{all:unset;cursor:pointer;color:var(--blue);display:flex;align-items:center;gap:12px;width:100%;min-height:44px}
+.where{display:flex;align-items:center;gap:10px;width:100%}
 .where input{flex:1}
-.status{font-size:13.5px;color:var(--muted);margin-top:10px;min-height:20px}
-.status.bad{color:var(--bad)} .status.ok{color:var(--teal)}
-.sugg{list-style:none;margin:8px 0 0;padding:0;border-radius:14px;overflow:hidden;background:var(--soft)}
-.sugg button{all:unset;display:block;box-sizing:border-box;width:100%;padding:12px 14px;font-size:14.5px;cursor:pointer;border-top:1px solid var(--line);min-height:44px}
-.sugg li:first-child button{border-top:0}
-.note{font-size:12px;color:var(--muted);margin:10px 2px 0}
-/* results */
-#results{display:none} body.show-results #results{display:block} body.show-results #ask{display:none}
-.map{position:relative;height:min(46vh,380px);border-radius:20px;overflow:hidden;background:var(--soft);margin-bottom:14px;box-shadow:0 10px 30px rgba(0,0,0,.08)}
-.map .leaflet-container{height:100%;width:100%;font:13px var(--font);background:var(--soft)}
-.mapmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--muted);font-size:14px}
-.pick .kind{font-size:12.5px;font-weight:700;color:var(--sun);text-transform:none;letter-spacing:.01em}
-.pick h2{font-size:24px;line-height:1.15;margin:2px 0 10px;letter-spacing:-.02em}
-.stats{display:flex;gap:22px;margin:4px 0 12px}
-.stats b{display:block;font-size:26px;letter-spacing:-.02em;line-height:1.1;white-space:nowrap} .stats span{font-size:12.5px;color:var(--muted)}
-.why{margin:0 0 14px;padding-left:18px} .why li{margin:5px 0;font-size:15px}
-.warn{font-size:13.5px;background:color-mix(in srgb,var(--sun) 12%,transparent);border-radius:12px;padding:10px 12px;margin:0 0 12px}
-.alts{display:grid;gap:10px}
-.alt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:12px;align-items:center;background:var(--card);border-radius:16px;padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.04);min-height:56px}
-.alt .dot{width:34px;height:34px;border-radius:50%;background:var(--soft);color:var(--teal);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
-.alt b{display:block;font-size:15px} .alt span{font-size:13px;color:var(--muted)}
-.alt[aria-current=true]{box-shadow:0 0 0 2px var(--teal)}
-.loading{display:none;position:fixed;inset:0;z-index:999;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);align-items:center;justify-content:center;flex-direction:column;gap:14px;font-weight:600}
-body.busy .loading{display:flex}
-.wheel{width:54px;height:54px;border-radius:50%;border:5px solid var(--soft);border-top-color:var(--teal);animation:spin 1s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.wheel{animation:none}}
+.where .go{all:unset;cursor:pointer;color:var(--blue);font-size:17px;padding:10px 0 10px 8px;min-height:24px}
+.status.bad{color:var(--red)} .status.ok{color:var(--green)}
+.sugg{list-style:none;margin:0;padding:0}
+.sugg li{position:relative}
+.sugg li+li::before{content:"";position:absolute;top:0;left:52px;right:0;height:.5px;background:var(--sep)}
+.sugg button{all:unset;box-sizing:border-box;display:block;width:100%;padding:11px 16px 11px 52px;font-size:15px;cursor:pointer;min-height:44px}
+/* bottom bar with the primary action */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:12px 16px calc(env(safe-area-inset-bottom) + 12px);background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep)}
+.bar .in{max-width:568px;margin:0 auto}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;border-radius:12px;font-size:17px;font-weight:600;text-align:center}
+.primary{background:var(--blue);color:#fff}
+.primary[disabled]{background:var(--fill);color:var(--ter);cursor:default}
+.tinted{background:color-mix(in srgb,var(--blue) 15%,transparent);color:var(--blue)}
+.btn:active:not([disabled]){opacity:.7}
+.note{font-size:12px;color:var(--sec);text-align:center;margin:8px 0 0}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 60%,transparent);outline-offset:2px;border-radius:8px}
+textarea:focus-visible,input[type=text]:focus-visible{outline:none}
+textarea{caret-color:var(--blue)} input[type=text]{caret-color:var(--blue)}
+/* results: Maps-style */
+#results{display:none} body.show-results #results{display:block} body.show-results #ask,body.show-results .bar{display:none}
+body.show-results .wrap{padding:0 0 calc(env(safe-area-inset-bottom) + 24px);max-width:none}
+.map{position:sticky;top:0;height:56vh;min-height:300px;background:var(--fill2);z-index:1}
+.map .leaflet-container{height:100%;width:100%;font:12px var(--font);background:var(--bg)}
+@media (prefers-color-scheme:dark){.map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.88) saturate(.6)}}
+.map .leaflet-tile-pane{filter:saturate(.75) contrast(.95)}
+.mapmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--sec);font-size:15px}
+.float{position:absolute;z-index:500;top:calc(env(safe-area-inset-top) + 12px);left:12px;width:44px;height:44px;border-radius:50%;border:0;background:var(--bar);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 2px 10px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;color:var(--blue);cursor:pointer;padding:0}
+.sheet{position:relative;z-index:2;margin-top:-18px;background:var(--bg);border-radius:14px 14px 0 0;padding:8px 16px 0;box-shadow:0 -4px 20px rgba(0,0,0,.08);min-height:50vh}
+.sheet .wrap2{max-width:600px;margin:0 auto}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--ter);margin:0 auto 12px}
+.pick .kind{font-size:13px;font-weight:600;color:var(--sec)}
+.pick h2{font-size:28px;line-height:1.14;font-weight:700;letter-spacing:.013em;margin:2px 0 10px;text-wrap:balance}
+.stats{display:flex;gap:18px;align-items:center;font-size:15px;color:var(--sec);margin-bottom:14px}
+.stats div{display:flex;align-items:center;gap:6px} .stats svg{width:17px;height:17px;color:var(--sec)}
+.stats b{color:var(--label);font-weight:600;white-space:nowrap}
+.warn{font-size:13px;line-height:1.38;color:var(--label);background:color-mix(in srgb,var(--orange) 16%,transparent);border-radius:10px;padding:10px 12px;margin:0 0 12px}
+.why{list-style:none;margin:0;padding:0}
+.why li{position:relative;padding:11px 16px 11px 46px;font-size:15px;line-height:1.33}
+.why li+li::before{content:"";position:absolute;top:0;left:46px;right:0;height:.5px;background:var(--sep)}
+.why li::after{content:"";position:absolute;left:18px;top:15px;width:14px;height:14px;border-radius:50%;background:var(--green);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.5l2.6 2.5L11 4.5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat,linear-gradient(#000,#000);-webkit-mask-composite:xor;mask-composite:exclude}
+.alts{list-style:none}
+.alt{all:unset;box-sizing:border-box;position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 16px;cursor:pointer;background:var(--card)}
+.alt+.alt::before{content:"";position:absolute;top:0;left:60px;right:0;height:.5px;background:var(--sep)}
+.alt .dot{width:32px;height:32px;border-radius:50%;background:var(--fill);color:var(--label);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;flex:none}
+.alt[aria-current=true] .dot{background:var(--red);color:#fff}
+.alt .t{flex:1} .alt b{display:block;font-size:17px;font-weight:400} .alt .t span{font-size:13px;color:var(--sec)}
+.alt .chev{width:8px;height:8px;border:solid var(--ter);border-width:2px 2px 0 0;transform:rotate(45deg);flex:none;margin-right:4px}
+.alt[aria-current=true] .chev{width:14px;height:8px;border-color:var(--blue);border-width:0 0 2.5px 2.5px;transform:rotate(-45deg) translateY(-2px)}
+.alt:active{background:var(--fill2)}
 .err{display:none} .err.show{display:block}
-footer{font-size:11.5px;color:var(--muted);text-align:center;margin-top:18px}
+.err h2{font-size:22px;margin:4px 0 6px} .err p{color:var(--sec);font-size:15px;line-height:1.38;margin:0 0 16px}
+.err .stack{display:grid;gap:10px}
+footer{font-size:11px;color:var(--sec);text-align:center;margin:22px 16px 0}
 footer a{color:inherit}
+/* loading HUD */
+.loading{display:none;position:fixed;inset:0;z-index:999;align-items:center;justify-content:center;pointer-events:none}
+body.busy .loading{display:flex}
+.hud{background:var(--bar);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;align-items:center;gap:12px;font-size:15px;font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.18);max-width:240px;text-align:center}
+.spin{width:28px;height:28px;position:relative}
+.spin i{position:absolute;left:12.5px;top:0;width:3px;height:8px;border-radius:2px;background:var(--sec);transform-origin:1.5px 14px;animation:fadeb 1s linear infinite}
+@keyframes fadeb{from{opacity:1}to{opacity:.15}}
+@media (prefers-reduced-motion:reduce){.spin i{animation:none}.switch input,.switch input::after{transition:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#0B7A6F"/><circle cx="12" cy="25" r="6" fill="none" stroke="#fff" stroke-width="2.4"/><circle cx="28" cy="25" r="6" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M12 25l5-9h8l3 9M17 16l-2-4h-3M25 16l1-4h3" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="25" r="1.6" fill="#F26B1D"/></svg>
-    <div><b>Ride Mood</b><span>A bike ride for how you feel</span></div>
-  </header>
-
   <section id="ask">
+    <div class="appname"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#34C759"/><circle cx="12" cy="25" r="6" fill="none" stroke="#fff" stroke-width="2.6"/><circle cx="28" cy="25" r="6" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M12 25l5-9h8l3 9M17 16l-2-4h-3M25 16l1-4h3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Ride Mood</div>
     <h1>How are you feeling?</h1>
-    <div class="card">
+
+    <div class="group">
       <div class="seg" role="tablist">
-        <button role="tab" id="t-tell" aria-selected="true" aria-controls="p-tell">Tell me</button>
-        <button role="tab" id="t-guide" aria-selected="false" aria-controls="p-guide">Help me choose</button>
+        <button role="tab" id="t-tell" aria-selected="true" aria-controls="p-tell">Tell Me</button>
+        <button role="tab" id="t-guide" aria-selected="false" aria-controls="p-guide">Help Me Choose</button>
       </div>
       <div id="p-tell" role="tabpanel" aria-labelledby="t-tell">
-        <label for="mood" class="q" style="display:block;margin-top:0">In your own words</label>
-        <textarea id="mood" maxlength="500" placeholder="Stressed after work, want something calm by the water, about half an hour"></textarea>
-        <div class="chips" id="examples"></div>
+        <div class="pad"><textarea id="mood" maxlength="500" aria-label="How you feel, in your own words" placeholder="e.g. Stressed after work, want something calm by the water"></textarea></div>
+        <div class="sugs" id="examples" aria-label="Examples"></div>
       </div>
       <div id="p-guide" role="tabpanel" aria-labelledby="t-guide" hidden>
-        <div class="q">Your mood</div><div class="chips" data-group="mood"></div>
+        <div class="q">Mood</div><div class="chips" data-group="mood"></div>
         <div class="q">Time to ride there</div><div class="chips" data-group="minutes"></div>
         <div class="q">Effort</div><div class="chips" data-group="effort"></div>
-        <div class="q">You'd like to see (pick any)</div><div class="chips" data-group="see" data-multi="1"></div>
+        <div class="q">You'd like to see</div><div class="chips" data-group="see" data-multi="1"></div>
       </div>
-      <div class="heard" id="heard" aria-live="polite"></div>
-      <div class="adjust">
-        <div><label for="adj-min">Time</label><select id="adj-min"></select></div>
-        <div><label for="adj-eff">Effort</label><select id="adj-eff"><option value="easy">Easy</option><option value="moderate">Moderate</option><option value="hard">Workout</option></select></div>
-      </div>
-      <label class="switch"><input type="checkbox" id="round"> There and back (time is split both ways)</label>
     </div>
+    <div class="ftr heard" id="heard" aria-live="polite"></div>
 
-    <div class="card">
-      <h2>Where are you?</h2>
-      <button class="btn ghost" id="locate" style="width:100%">
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 19-7-4-7 4z" fill="currentColor" transform="rotate(45 12 12)"/></svg>Use my location</button>
-      <form class="where" id="whereForm"><input type="text" id="where" placeholder="or type a place, e.g. Tiong Bahru" aria-label="Type a place" autocomplete="off"><button class="btn ghost" type="submit">Find</button></form>
+    <div class="hdr">Ride</div>
+    <div class="group">
+      <label class="cell"><span class="lbl">Time</span><span class="pop"><select id="adj-min" aria-label="Time"></select></span></label>
+      <label class="cell"><span class="lbl">Effort</span><span class="pop"><select id="adj-eff" aria-label="Effort"><option value="easy">Easy</option><option value="moderate">Moderate</option><option value="hard">Workout</option></select></span></label>
+      <label class="cell switch"><span class="lbl">There and Back</span><input type="checkbox" id="round" role="switch"></label>
+    </div>
+    <div class="ftr">With There and Back on, the time is split between both ways.</div>
+
+    <div class="hdr">Starting Point</div>
+    <div class="group">
+      <div class="cell icon"><button class="linkbtn" id="locate" type="button"><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L3 10.5l7.5 2 2 7.5z" fill="currentColor"/></svg></span>Current Location</button></div>
+      <div class="cell icon"><form class="where" id="whereForm"><span class="ic" style="color:var(--sec)"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span><input type="text" id="where" placeholder="Search for a place" aria-label="Search for a place" autocomplete="off" enterkeyhint="search"><button class="go" type="submit">Search</button></form></div>
       <ul class="sugg" id="sugg" hidden></ul>
-      <div class="status" id="locStatus" aria-live="polite"></div>
     </div>
-
-    <button class="btn primary" id="go" disabled>Find my ride</button>
-    <p class="note">Your location goes to OpenStreetMap services to find places and a route. Nothing is stored.</p>
+    <div class="ftr status" id="locStatus" aria-live="polite"></div>
+    <footer>Places and routes © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · routing by FOSSGIS OSRM.<br>Your location goes only to these services to find places and a route. Nothing is stored.</footer>
   </section>
 
   <section id="results">
-    <div class="map"><div id="map"></div><div class="mapmsg" id="mapmsg" hidden></div></div>
-    <div class="card pick" id="pick"></div>
-    <div class="card err" id="err"></div>
-    <h2 style="font-size:17px;margin:18px 4px 10px" id="altsTitle">Your options</h2>
-    <div class="alts" id="alts"></div>
-    <div class="row" style="margin-top:16px"><button class="btn ghost" id="again">Change mood or place</button></div>
+    <div class="map"><div id="map" style="height:100%"></div><div class="mapmsg" id="mapmsg" hidden></div>
+      <button class="float" id="again" aria-label="Change mood or place"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2L2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    <div class="sheet"><div class="wrap2">
+      <div class="grab" aria-hidden="true"></div>
+      <div class="pick" id="pick"></div>
+      <div class="err" id="err"></div>
+      <div class="hdr" id="altsTitle">Your Options</div>
+      <div class="group alts" id="alts"></div>
+      <footer>Places and routes © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · routing by FOSSGIS OSRM</footer>
+    </div></div>
   </section>
-  <footer>Places and routes © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · routing by FOSSGIS OSRM</footer>
 </div>
-<div class="loading" role="status" aria-live="polite"><div class="wheel"></div><div id="busyMsg">Finding places that fit…</div></div>
+<div class="bar" id="bar"><div class="in"><button class="btn primary" id="go" disabled>Find a Ride</button></div></div>
+<div class="loading" role="status" aria-live="polite"><div class="hud"><div class="spin" aria-hidden="true"><i style="transform:rotate(0deg)"></i><i style="transform:rotate(45deg);animation-delay:-.875s"></i><i style="transform:rotate(90deg);animation-delay:-.75s"></i><i style="transform:rotate(135deg);animation-delay:-.625s"></i><i style="transform:rotate(180deg);animation-delay:-.5s"></i><i style="transform:rotate(225deg);animation-delay:-.375s"></i><i style="transform:rotate(270deg);animation-delay:-.25s"></i><i style="transform:rotate(315deg);animation-delay:-.125s"></i></div><div id="busyMsg">Finding places that fit…</div></div></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="core.js"></script>
@@ -208,16 +258,16 @@ function update() {
   const said = mode === "tell" ? $("#mood").value.trim() : (guide.mood || guide.see.length);
   const moodName = prefs.mood ? C.MOODS[prefs.mood].label : null;
   const top = Object.entries(prefs.themes).filter(([, v]) => v >= .7).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => (SEE.find(s => s[0] === k) || [0, k])[1].toLowerCase());
-  $("#heard").innerHTML = said ? "I hear: " + [moodName && "feeling " + moodName, top.length && top.join(", ")].filter(Boolean).map(x => '<span class="tag">' + esc(x) + '</span>').join("")
-    + (moodName || top.length ? "" : '<span class="tag">an easy, scenic ride</span>') : "";
+  $("#heard").innerHTML = said ? "Understood: " + [moodName && "feeling " + moodName, top.length && top.join(", ")].filter(Boolean).map(x => '<span class="tag">' + esc(x) + '</span>').join("")
+    + (moodName || top.length ? "" : '<span class="tag">an easy, scenic ride</span>') : "Describe your mood, or tap an example.";
   ready();
   try { localStorage.setItem("ridemood", JSON.stringify({text: $("#mood").value, mode, guide})); } catch (e) {}
 }
 function ready() { $("#go").disabled = !here; }
 
 /* ---------- location ---------- */
-function setHere(p, label) { here = p; $("#locStatus").className = "status ok"; $("#locStatus").textContent = "Starting from " + label; $("#sugg").hidden = true; ready(); }
-function locStatus(t, bad) { $("#locStatus").className = "status" + (bad ? " bad" : ""); $("#locStatus").textContent = t; }
+function setHere(p, label) { here = p; $("#locStatus").className = "ftr status ok"; $("#locStatus").textContent = "Starting from " + label; $("#sugg").hidden = true; ready(); }
+function locStatus(t, bad) { $("#locStatus").className = "ftr status" + (bad ? " bad" : ""); $("#locStatus").textContent = t; }
 $("#locate").addEventListener("click", () => {
   if (!navigator.geolocation) { locStatus("This browser can't share your location. Type a place instead.", true); $("#where").focus(); return; }
   locStatus("Finding you…");
@@ -311,7 +361,7 @@ async function checkRoutes(cands, wide) {
 function busy(on, msg) { document.body.classList.toggle("busy", on); if (msg) $("#busyMsg").textContent = msg; }
 function showErr(title, body, actions) {
   $("#pick").style.display = "none"; $("#alts").innerHTML = ""; $("#altsTitle").style.display = "none";
-  $("#err").innerHTML = "<h2>" + esc(title) + "</h2><p>" + esc(body) + '</p><div class="row">' + actions.map(([id, l]) => '<button class="btn ' + (id === "retry" ? "primary" : "ghost") + '" data-act="' + id + '">' + l + "</button>").join("") + "</div>";
+  $("#err").innerHTML = "<h2>" + esc(title) + "</h2><p>" + esc(body) + '</p><div class="stack">' + actions.map(([id, l]) => '<button class="btn ' + (id === "retry" ? "primary" : "tinted") + '" data-act="' + id + '">' + l + "</button>").join("") + "</div>";
   $("#err").classList.add("show");
 }
 $("#err").addEventListener("click", e => { const a = e.target.closest("[data-act]"); if (!a) return; a.dataset.act === "retry" ? search() : back(); });
@@ -343,14 +393,16 @@ async function choose(i) {
   const km = p.route ? p.route.km : p.estKm, mins = C.minutesFor(km, prefs.effort);
   const t = C.target(prefs); const off = km > t.max ? "further" : km < t.min ? "nearer" : null;
   const gmaps = "https://www.google.com/maps/dir/?api=1&origin=" + here.lat + "," + here.lon + "&destination=" + p.lat + "," + p.lon + "&travelmode=bicycling";
-  $("#pick").innerHTML = '<div class="kind">' + esc(C.CATEGORIES[p.cat].label) + (i ? " · alternative" : " · best fit") + "</div><h2>" + esc(p.name) + "</h2>" +
-    '<div class="stats"><div><b>' + mins + ' min</b><span>' + (prefs.roundTrip ? "each way" : "one way") + '</span></div><div><b>' + km.toFixed(1) + ' km</b><span>' + (p.route ? "by bike route" : "estimated") + "</span></div></div>" +
+  const CLOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 5.5V10l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  const BIKE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="16" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="16" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 16l4-7h6l2 7M10 9L8.5 6H6.5M16 9l1-3h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  $("#pick").innerHTML = '<div class="kind">' + esc(C.CATEGORIES[p.cat].label) + (i ? " · Option " + (i + 1) : " · Best Fit") + "</div><h2>" + esc(p.name) + "</h2>" +
+    '<div class="stats"><div>' + CLOCK + '<span><b>' + mins + ' min</b> ' + (prefs.roundTrip ? "each way" : "one way") + '</span></div><div>' + BIKE + '<span><b>' + km.toFixed(1) + ' km</b> ' + (p.route ? "by bike route" : "estimated") + "</span></div></div>" +
     (off ? '<p class="warn">This is ' + off + " than you asked for: about " + mins + " min instead of " + Math.round(prefs.roundTrip ? prefs.minutes / 2 : prefs.minutes) + ". Nothing closer to your ask fitted the mood.</p>" : "") +
     (p.noRoute ? '<p class="warn">The bike routing service didn\'t answer, so the line on the map is straight and the distance is an estimate. Google Maps will plan the real route.</p>' : "") +
-    '<ul class="why">' + C.reasons(p, prefs, km, new Date().getHours()).map(r => "<li>" + esc(r) + "</li>").join("") + "</ul>" +
-    '<div class="row"><a class="btn primary" href="' + gmaps + '" target="_blank" rel="noopener">Ride there in Google Maps</a></div>';
-  $("#alts").innerHTML = picks.map((x, j) => '<button class="alt" data-i="' + j + '"' + (j === i ? ' aria-current="true"' : "") + '><span class="dot">' + (j + 1) + '</span><span><b>' + esc(x.name) + "</b><span>" + esc(C.CATEGORIES[x.cat].label) + " · about " + C.minutesFor(x.route ? x.route.km : x.estKm, prefs.effort) + " min</span></span></button>").join("");
-  $("#altsTitle").textContent = picks.length > 1 ? "Your " + picks.length + " options" : "";
+    '<a class="btn primary" href="' + gmaps + '" target="_blank" rel="noopener">Get Directions</a>' +
+    '<div class="hdr">Why This Ride</div><ul class="group why">' + C.reasons(p, prefs, km, new Date().getHours()).map(r => "<li>" + esc(r) + "</li>").join("") + "</ul>";
+  $("#alts").innerHTML = picks.map((x, j) => '<button class="alt" data-i="' + j + '"' + (j === i ? ' aria-current="true"' : "") + '><span class="dot">' + (j + 1) + '</span><span class="t"><b>' + esc(x.name) + "</b><span>" + esc(C.CATEGORIES[x.cat].label) + " · about " + C.minutesFor(x.route ? x.route.km : x.estKm, prefs.effort) + ' min</span></span><span class="chev" aria-hidden="true"></span></button>').join("");
+  $("#altsTitle").textContent = picks.length > 1 ? "Your Options" : "";
   draw(p);
 }
 $("#alts").addEventListener("click", e => { const b = e.target.closest(".alt"); if (b) { choose(+b.dataset.i); window.scrollTo({top: 0, behavior: "smooth"}); } });
@@ -365,13 +417,17 @@ function initMap() {
 function draw(p) {
   if (!map) return;
   layer.clearLayers();
-  const teal = getComputedStyle(document.documentElement).getPropertyValue("--teal").trim() || "#0B7A6F";
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const blue = css("--blue") || "#007AFF", red = css("--red") || "#FF3B30";
   const line = p.route ? p.route.line.map(c => [c[1], c[0]]) : [[here.lat, here.lon], [p.lat, p.lon]];
-  L.polyline(line, {color: teal, weight: 6, opacity: .9, dashArray: p.route ? null : "8 10"}).addTo(layer);
-  L.circleMarker([here.lat, here.lon], {radius: 8, color: "#fff", weight: 3, fillColor: teal, fillOpacity: 1}).addTo(layer).bindTooltip("You");
-  L.circleMarker([p.lat, p.lon], {radius: 10, color: "#fff", weight: 3, fillColor: "#F26B1D", fillOpacity: 1}).addTo(layer).bindTooltip(p.name);
-  picks.forEach((x, j) => { if (x !== p) L.circleMarker([x.lat, x.lon], {radius: 6, color: "#fff", weight: 2, fillColor: "#8A9A96", fillOpacity: 1}).addTo(layer).on("click", () => choose(j)); });
-  setTimeout(() => { map.invalidateSize(); map.fitBounds(L.latLngBounds(line).extend([p.lat, p.lon]), {padding: [28, 28]}); }, 30);
+  L.polyline(line, {color: "#fff", weight: 10, opacity: .9}).addTo(layer);
+  L.polyline(line, {color: blue, weight: 6, opacity: 1, dashArray: p.route ? null : "2 10", lineCap: "round"}).addTo(layer);
+  L.circleMarker([here.lat, here.lon], {radius: 13, stroke: false, fillColor: blue, fillOpacity: .18}).addTo(layer);
+  L.circleMarker([here.lat, here.lon], {radius: 7, color: "#fff", weight: 3, fillColor: blue, fillOpacity: 1}).addTo(layer).bindTooltip("You");
+  L.marker([p.lat, p.lon], {icon: L.divIcon({className: "", iconSize: [30, 40], iconAnchor: [15, 38],
+    html: '<svg width="30" height="40" viewBox="0 0 30 40" aria-hidden="true"><path d="M15 38c-1-6-12-13-12-23a12 12 0 1 1 24 0c0 10-11 17-12 23z" fill="' + red + '" stroke="#fff" stroke-width="2"/><circle cx="15" cy="15" r="5" fill="#fff"/></svg>'})}).addTo(layer).bindTooltip(p.name);
+  picks.forEach((x, j) => { if (x !== p) L.circleMarker([x.lat, x.lon], {radius: 7, color: "#fff", weight: 2, fillColor: "#8E8E93", fillOpacity: 1}).addTo(layer).on("click", () => choose(j)); });
+  setTimeout(() => { map.invalidateSize(); map.fitBounds(L.latLngBounds(line).extend([p.lat, p.lon]), {paddingTopLeft: [40, 70], paddingBottomRight: [40, 40]}); }, 30);
 }
 
 /* ---------- restore ---------- */
